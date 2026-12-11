@@ -73,7 +73,12 @@ def get_active_connection():
 # --- 4. THE UNIVERSAL SEMANTIC AGENT ---
 def get_unified_agent_response(user_query, table_names, conn):
     api_key = st.secrets.get("GROQ_API_KEY") or os.getenv("GROQ_API_KEY")
-    llm = ChatGroq(model_name="llama-3.3-70b-versatile", groq_api_key=api_key)
+    llm = ChatGroq(
+        model="openai/gpt-oss-120b",
+        api_key=api_key,
+        temperature=0.1,
+        reasoning_effort= "low"
+    )
     
     master_schema = ""
     for t in table_names:
@@ -89,13 +94,13 @@ def get_unified_agent_response(user_query, table_names, conn):
     Recent History: {history_context}
     
     [SEMANTIC RULES]:
-    1. COUNTING: 'How many', 'Total number', 'Count', 'Strength' -> Use COUNT(*)
-    2. SUPERLATIVES: 'Highest', 'Maximum', 'Top', 'Best' -> Use MAX() or ORDER BY DESC
-    3. AMBIGUITY: 'Maximum number of students' means COUNT(*). 'Maximum marks' means MAX(MARKS).
+1. COUNTING: 'How many', 'Total number', 'Count', 'Strength' -> Use COUNT(*)
+2. SUPERLATIVES: 'Highest', 'Maximum', 'Top', 'Best' -> Use MAX() or ORDER BY DESC
+3. AMBIGUITY: 'Maximum number of students' means COUNT(*). 'Maximum marks' means MAX(MARKS).
     
     Instruction:
-    - If greeting: Reply naturally.
-    - If data request: Start with 'SQL_QUERY:' then 1 line of SQL, then a natural insight.
+- If greeting: Reply naturally.
+- If data request: Start with 'SQL_QUERY:' then 1 line of SQL, then a natural insight.
     """
     return llm.invoke(prompt).content.strip()
 
@@ -146,10 +151,15 @@ if user_input := st.chat_input("Ask anything about your data..."):
                             with st.spinner("Analyzing patterns..."):
                                 try:
                                     api_key = st.secrets.get("GROQ_API_KEY") or os.getenv("GROQ_API_KEY")
-                                    llm_analyst = ChatGroq(model_name="llama-3.3-70b-versatile", groq_api_key=api_key)
+                                    llm_analyst = ChatGroq(
+                                        model="openai/gpt-oss-20b",
+                                        api_key=api_key,
+                                        temperature=0.2,
+                                        reasoning_effort= "low"
+                                    )
                                     analysis_notes = llm_analyst.invoke(f"Data: {df.to_string()}\nAnalyze for: {user_input}").content.strip()
                                     st.info(analysis_notes)
-                                except:
+                                except Exception:
                                     analysis_notes = "Detailed insights currently unavailable."
                                     st.warning(analysis_notes)
 
